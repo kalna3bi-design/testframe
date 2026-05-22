@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>مركّب الفريم</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0e0e0e;
+    --bg2: #171717;
+    --bg3: #1f1f1f;
+    --border: #242424;
+    --border2: #2e2e2e;
+    --txt: #efefef;
+    --txt2: #888;
+    --txt3: #444;
+    --accent: #e2d9c8;
+    --green: #4ade80;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--txt);
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    min-height: 100dvh;
+    padding: 0;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px 16px;
+    border-bottom: 0.5px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+  }
+  .logo { font-size: 16px; font-weight: 600; letter-spacing: -.02em; color: var(--txt); }
+  .logo span { color: var(--txt3); font-weight: 300; }
+  .status-pill {
+    font-size: 11px;
+    padding: 4px 11px;
+    border-radius: 20px;
+    background: var(--bg3);
+    border: 0.5px solid var(--border2);
+    color: var(--txt2);
+    transition: all .3s;
+  }
+  .status-pill.ready { color: var(--green); border-color: #1e3a2a; background: #0f1f17; }
+
+  .page { padding: 20px; max-width: 600px; margin: 0 auto; }
+
+  .section { margin-bottom: 20px; }
+  .section-label {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--txt3);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    margin-bottom: 10px;
+  }
+
+  .drop {
+    border: 1.5px dashed var(--border2);
+    border-radius: 16px;
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    background: var(--bg2);
+    transition: all .2s;
+    position: relative;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .drop.small { padding: 22px 16px; }
+  .drop.active-drag { border-color: #555; background: var(--bg3); }
+  .drop.loaded { border-style: solid; border-color: var(--border); }
+  .drop input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+    width: 100%; height: 100%; font-size: 0;
+  }
+  .drop-icon { font-size: 30px; margin-bottom: 10px; display: block; }
+  .drop .dt { font-size: 14px; font-weight: 500; color: var(--txt); }
+  .drop .ds { font-size: 12px; color: var(--txt2); margin-top: 5px; line-height: 1.5; }
+  .drop.loaded .dt { color: var(--green); }
+  .drop.loaded .drop-icon { filter: none; }
+
+  .frame-preview-img {
+    width: 100%;
+    max-height: 120px;
+    object-fit: contain;
+    border-radius: 10px;
+    margin-top: 14px;
+    background: #0a0a0a;
+    border: 0.5px solid var(--border);
+    display: none;
+  }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .thumbs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 6px;
+  }
+  .thumb {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 0.5px solid var(--border);
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .del {
+    position: absolute; top: 4px; right: 4px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: rgba(0,0,0,.8); color: #fff;
+    border: none; cursor: pointer; font-size: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .thumb .tbar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 3px; display: none;
+  }
+  .thumb .tbar.proc { background: #f59e0b; display: block; animation: blink 1s infinite; }
+  .thumb .tbar.ok { background: var(--green); display: block; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+  .folder-row {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg2); border: 0.5px solid var(--border);
+    border-radius: 14px; padding: 13px 16px; cursor: pointer;
+    transition: background .15s;
+  }
+  .folder-row:active { background: var(--bg3); }
+  .folder-icon { font-size: 18px; color: var(--txt2); flex-shrink: 0; }
+  .folder-body { flex: 1; }
+  .folder-t { font-size: 13px; color: var(--txt); }
+  .folder-s { font-size: 11px; color: var(--txt2); margin-top: 2px; }
+  .folder-tag {
+    font-size: 10px; color: var(--txt2);
+    background: var(--bg3); border: 0.5px solid var(--border2);
+    border-radius: 6px; padding: 3px 9px; flex-shrink: 0;
+  }
+  .folder-row.set .folder-icon { color: var(--green); }
+  .folder-row.set .folder-t { color: var(--green); }
+  .folder-row.set .folder-tag { color: var(--green); border-color: #1e3a2a; background: #0f1f17; }
+
+  .prog-block {
+    background: var(--bg2); border: 0.5px solid var(--border);
+    border-radius: 14px; padding: 14px 16px;
+    display: none;
+  }
+  .prog-top { display: flex; justify-content: space-between; margin-bottom: 10px; }
+  .prog-lbl { font-size: 13px; color: var(--txt); }
+  .prog-pct { font-size: 13px; color: var(--txt2); }
+  .prog-track { height: 2px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width .25s; width: 0%; }
+
+  .btn-main {
+    width: 100%; padding: 15px;
+    border-radius: 14px; background: var(--accent);
+    color: #111; font-size: 14px; font-weight: 600;
+    border: none; cursor: pointer;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: opacity .2s; -webkit-appearance: none;
+  }
+  .btn-main:disabled { opacity: .2; cursor: not-allowed; }
+  .btn-main:active:not(:disabled) { opacity: .8; }
+
+  .btn-outline {
+    flex: 1; padding: 14px;
+    border-radius: 14px; background: var(--bg2);
+    color: var(--txt); font-size: 13px; font-weight: 500;
+    border: 0.5px solid var(--border2); cursor: pointer;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    -webkit-appearance: none;
+  }
+  .btn-outline:active { background: var(--bg3); }
+
+  .res-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .res-title { font-size: 13px; font-weight: 500; color: var(--txt); }
+  .res-hint { font-size: 11px; color: var(--txt3); }
+
+  .res-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .res-item {
+    border-radius: 10px; overflow: hidden;
+    border: 0.5px solid var(--border); cursor: pointer; position: relative;
+  }
+  .res-item img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+  .res-ov {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,.55);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; opacity: 0; transition: .2s;
+  }
+  .res-item:hover .res-ov, .res-item:active .res-ov { opacity: 1; }
+  .res-ov svg { width: 22px; height: 22px; color: #fff; }
+  .res-ov span { font-size: 10px; color: rgba(255,255,255,.8); }
+
+  .dl-row { display: flex; gap: 8px; }
+
+  .divider { height: 0.5px; background: var(--border); margin: 4px 0 20px; }
+
+  .ios-note {
+    background: #1a1500; border: 0.5px solid #3a3000;
+    border-radius: 12px; padding: 12px 14px;
+    font-size: 12px; color: #c8b060; line-height: 1.6;
+    margin-bottom: 16px; display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">Frame<span>composer</span></div>
+  <div class="status-pill" id="status-pill">في انتظار الفريم</div>
+</div>
+
+<div class="page">
+
+  <!-- iOS note -->
+  <div class="ios-note" id="ios-note">
+    ℹ️ على الآيفون: اختيار مجلد الحفظ غير مدعوم في Safari. الصور ستُحمَّل للمجلد الافتراضي وتجدها في تطبيق الملفات.
+  </div>
+
+  <!-- Frame -->
+  <div class="section">
+    <div class="section-label">الفريم</div>
+    <div class="drop" id="dz-frame">
+      <input type="file" accept="image/*" id="inp-frame">
+      <span class="drop-icon">🖼</span>
+      <div class="dt">ارفع الفريم هنا</div>
+      <div class="ds">PNG بخلفية شفافة</div>
+    </div>
+    <img id="frame-prev" class="frame-preview-img">
+  </div>
+
+  <!-- Images -->
+  <div class="section">
+    <div class="section-label">الصور</div>
+    <div class="drop small" id="dz-imgs">
+      <input type="file" accept="image/*" multiple id="inp-imgs">
+      <span class="drop-icon" style="font-size:24px">📷</span>
+      <div class="dt" id="imgs-dt">أضف الصور</div>
+      <div class="ds">بدون حد — انقر أو اسحب</div>
+    </div>
+    <div style="margin-top:10px">
+      <div class="thumbs-grid" id="thumbs"></div>
+    </div>
+  </div>
+
+  <!-- Folder -->
+  <div class="section" id="folder-section" style="display:none">
+    <div class="section-label">مجلد الحفظ</div>
+    <div class="folder-row" id="folder-row" onclick="pickFolder()">
+      <span class="folder-icon">📁</span>
+      <div class="folder-body">
+        <div class="folder-t" id="folder-t">اختر مجلد الحفظ</div>
+        <div class="folder-s" id="folder-s">انقر لتحديد مكان التحميل</div>
+      </div>
+      <div class="folder-tag" id="folder-tag">اختر</div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="section" id="prog-section" style="display:none">
+    <div class="prog-block" id="prog-block" style="display:block">
+      <div class="prog-top">
+        <span class="prog-lbl" id="prog-lbl">جاري التركيب...</span>
+        <span class="prog-pct" id="prog-pct">0%</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Compose button -->
+  <div class="section">
+    <button class="btn-main" id="btn-compose" onclick="startCompose()" disabled>
+      ✦ تركيب الفريم
+    </button>
+  </div>
+
+  <!-- Results -->
+  <div class="section" id="res-section" style="display:none">
+    <div class="divider"></div>
+    <div class="res-header">
+      <div class="res-title" id="res-title">النتائج</div>
+      <div class="res-hint">انقر على صورة للتحميل</div>
+    </div>
+    <div class="res-grid" id="res-grid"></div>
+    <div class="dl-row">
+      <button class="btn-main" style="flex:2" id="btn-dlall" onclick="downloadAll()">
+        ↓ تحميل الكل
+      </button>
+      <button class="btn-outline" onclick="addMore()">+ إضافة صور</button>
+    </div>
+  </div>
+
+</div>
+
+<canvas id="cv" style="display:none"></canvas>
+
+<script>
+  let frameImg = null, files = [], results = [], dirHandle = null;
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+  if (isIOS) document.getElementById('ios-note').style.display = 'block';
+
+  function loadImg(src) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = rej;
+      img.src = src;
+    });
+  }
+
+  function setupDrop(dzId, inpId, cb) {
+    const dz = document.getElementById(dzId);
+    const inp = document.getElementById(inpId);
+    inp.addEventListener('change', () => { if (inp.files.length) { cb(inp.files); inp.value = ''; } });
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('active-drag'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('active-drag'));
+    dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('active-drag'); if (e.dataTransfer.files.length) cb(e.dataTransfer.files); });
+  }
+
+  setupDrop('dz-frame', 'inp-frame', async fs => {
+    const url = URL.createObjectURL(fs[0]);
+    frameImg = await loadImg(url);
+    const prev = document.getElementById('frame-prev');
+    prev.src = url; prev.style.display = 'block';
+    const dz = document.getElementById('dz-frame');
+    dz.classList.add('loaded');
+    dz.querySelector('.dt').textContent = 'الفريم جاهز ✓';
+    dz.querySelector('.ds').textContent = fs[0].name.substring(0, 28);
+    checkReady();
+  });
+
+  setupDrop('dz-imgs', 'inp-imgs', fs => {
+    Array.from(fs).forEach(f => {
+      files.push(f);
+      const idx = files.length - 1;
+      const url = URL.createObjectURL(f);
+      const g = document.getElementById('thumbs');
+      const d = document.createElement('div');
+      d.className = 'thumb'; d.id = 'th' + idx;
+      d.innerHTML = `<img src="${url}"><div class="tbar" id="tb${idx}"></div><button class="del" onclick="remFile(${idx})">✕</button>`;
+      g.appendChild(d);
+    });
+    const v = files.filter(f => f).length;
+    document.getElementById('imgs-dt').textContent = v + ' صورة محملة';
+    document.getElementById('dz-imgs').classList.add('loaded');
+    document.getElementById('folder-section').style.display = 'block';
+    checkReady();
+  });
+
+  function remFile(i) {
+    files[i] = null;
+    const t = document.getElementById('th' + i);
+    if (t) t.remove();
+    const v = files.filter(f => f).length;
+    document.getElementById('imgs-dt').textContent = v > 0 ? v + ' صورة محملة' : 'أضف الصور';
+    if (v === 0) document.getElementById('dz-imgs').classList.remove('loaded');
+    checkReady();
+  }
+
+  function checkReady() {
+    const v = files.filter(f => f).length;
+    const ok = frameImg && v > 0;
+    document.getElementById('btn-compose').disabled = !ok;
+    const pill = document.getElementById('status-pill');
+    if (ok) { pill.textContent = v + ' صورة جاهزة'; pill.classList.add('ready'); }
+    else if (frameImg) { pill.textContent = 'أضف الصور'; pill.classList.remove('ready'); }
+    else { pill.textContent = 'في انتظار الفريم'; pill.classList.remove('ready'); }
+  }
+
+  async function pickFolder() {
+    if (!('showDirectoryPicker' in window)) {
+      document.getElementById('folder-t').textContent = 'غير مدعوم — سيتحمل تلقائياً';
+      document.getElementById('folder-s').textContent = 'ستجد الصور في تطبيق الملفات';
+      return;
+    }
+    try {
+      dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+      document.getElementById('folder-t').textContent = dirHandle.name;
+      document.getElementById('folder-s').textContent = 'سيتم الحفظ هنا تلقائياً';
+      document.getElementById('folder-tag').textContent = 'تم ✓';
+      document.getElementById('folder-row').classList.add('set');
+    } catch (e) {}
+  }
+
+  async function composeOne(file) {
+    const url = URL.createObjectURL(file);
+    const img = await loadImg(url);
+    URL.revokeObjectURL(url);
+    const W = img.naturalWidth, H = img.naturalHeight;
+    const cv = document.getElementById('cv');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(img, 0, 0, W, H);
+    const fi = frameImg;
+    const fr = fi.naturalWidth / fi.naturalHeight, ir = W / H;
+    let fx = 0, fy = 0, fw = W, fh = H;
+    if (Math.abs(fr - ir) > 0.01) {
+      if (fr > ir) { fh = H; fw = H * fr; fx = (W - fw) / 2; }
+      else { fw = W; fh = W / fr; fy = (H - fh) / 2; }
+    }
+    ctx.drawImage(fi, fx, fy, fw, fh);
+    return new Promise(res => cv.toBlob(b => res(b), 'image/png'));
+  }
+
+  async function startCompose() {
+    const valid = files.map((f, i) => ({ f, i })).filter(x => x.f);
+    results = [];
+    document.getElementById('prog-section').style.display = 'block';
+    document.getElementById('res-section').style.display = 'none';
+    document.getElementById('res-grid').innerHTML = '';
+    document.getElementById('btn-compose').disabled = true;
+    document.getElementById('btn-compose').textContent = 'جاري التركيب...';
+
+    for (let k = 0; k < valid.length; k++) {
+      const { f, i } = valid[k];
+      const tb = document.getElementById('tb' + i);
+      if (tb) { tb.classList.add('proc'); tb.classList.remove('ok'); }
+      const pct = Math.round((k / valid.length) * 100);
+      document.getElementById('prog-fill').style.width = pct + '%';
+      document.getElementById('prog-pct').textContent = pct + '%';
+      document.getElementById('prog-lbl').textContent = 'تركيب ' + (k + 1) + ' من ' + valid.length + '...';
+      const blob = await composeOne(f);
+      const name = 'framed_' + (k + 1) + '.png';
+      results.push({ blob, name });
+      if (tb) { tb.classList.remove('proc'); tb.classList.add('ok'); }
+      await new Promise(r => setTimeout(r, 0));
+    }
+
+    document.getElementById('prog-fill').style.width = '100%';
+    document.getElementById('prog-pct').textContent = '100%';
+    document.getElementById('prog-lbl').textContent = 'اكتمل!';
+    document.getElementById('btn-compose').textContent = '✦ تركيب الفريم';
+    document.getElementById('btn-compose').disabled = false;
+
+    const rg = document.getElementById('res-grid');
+    results.forEach(r => {
+      const u = URL.createObjectURL(r.blob);
+      const d = document.createElement('div'); d.className = 'res-item';
+      d.innerHTML = `<img src="${u}"><div class="res-ov"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3M12 15l-4-4M12 15l4-4M3 19h18"/></svg><span>تحميل</span></div>`;
+      d.onclick = () => saveOne(r.blob, r.name);
+      rg.appendChild(d);
+    });
+
+    document.getElementById('res-title').textContent = 'النتائج (' + results.length + ' صورة)';
+    document.getElementById('res-section').style.display = 'block';
+    document.getElementById('status-pill').textContent = results.length + ' صورة جاهزة للتحميل';
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }
+
+  async function saveOne(blob, name) {
+    if (dirHandle) {
+      try {
+        const fh = await dirHandle.getFileHandle(name, { create: true });
+        const w = await fh.createWritable();
+        await w.write(blob); await w.close(); return;
+      } catch (e) {}
+    }
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = u; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(u), 1000);
+  }
+
+  async function downloadAll() {
+    for (let i = 0; i < results.length; i++) {
+      await new Promise(r => setTimeout(r, 150));
+      await saveOne(results[i].blob, results[i].name);
+    }
+  }
+
+  function addMore() {
+    document.getElementById('inp-imgs').click();
+  }
+</script>
+</body>
+</html>
